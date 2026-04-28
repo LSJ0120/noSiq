@@ -1,112 +1,188 @@
-import { Image } from 'expo-image';
-import { Platform, StyleSheet } from 'react-native';
+import React, { useState } from 'react';
+import {
+  StyleSheet,
+  View,
+  SafeAreaView,
+  Text,
+  Alert,
+} from 'react-native';
+import { useAppContext } from '../../store/AppContext';
+import { CategoryList } from '../../components/CategoryList';
+import { EditModal } from '../../components/EditModal';
+import { Category, KnowledgePoint } from '../../types';
 
-import { Collapsible } from '@/components/ui/collapsible';
-import { ExternalLink } from '@/components/external-link';
-import ParallaxScrollView from '@/components/parallax-scroll-view';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { IconSymbol } from '@/components/ui/icon-symbol';
-import { Fonts } from '@/constants/theme';
+export default function ExploreScreen() {
+  const {
+    categories,
+    knowledgePoints,
+    selectedCategoryId,
+    setSelectedCategoryId,
+    addCategory,
+    updateCategory,
+    deleteCategory,
+    addKnowledgePoint,
+    updateKnowledgePoint,
+    deleteKnowledgePoint,
+    isLoaded,
+  } = useAppContext();
 
-export default function TabTwoScreen() {
+  const [modalVisible, setModalVisible] = useState(false);
+  const [modalMode, setModalMode] = useState<'category' | 'knowledge'>('category');
+  const [editMode, setEditMode] = useState<'add' | 'edit'>('add');
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
+  const [editingKnowledgePoint, setEditingKnowledgePoint] = useState<KnowledgePoint | null>(null);
+
+  const handleSelectCategory = (id: string) => {
+    setSelectedCategoryId(id);
+  };
+
+  const handleEditCategory = (category: Category) => {
+    setEditingCategory(category);
+    setEditMode('edit');
+    setModalMode('category');
+    setModalVisible(true);
+  };
+
+  const handleDeleteCategory = (id: string) => {
+    const category = categories.find(c => c.id === id);
+    const count = knowledgePoints.filter(k => k.categoryId === id).length;
+    Alert.alert(
+      '删除分类',
+      `确定删除"${category?.name}"吗？${count > 0 ? `该分类下有${count}道知识点也会被删除。` : ''}`,
+      [
+        { text: '取消', style: 'cancel' },
+        { text: '删除', style: 'destructive', onPress: () => deleteCategory(id) },
+      ]
+    );
+  };
+
+  const handleAddCategory = () => {
+    setEditingCategory(null);
+    setEditMode('add');
+    setModalMode('category');
+    setModalVisible(true);
+  };
+
+  const handleAddKnowledgePoint = (categoryId: string) => {
+    setEditingKnowledgePoint(null);
+    setEditMode('add');
+    setModalMode('knowledge');
+    setModalVisible(true);
+  };
+
+  const handleEditKnowledgePoint = (kp: KnowledgePoint) => {
+    setEditingKnowledgePoint(kp);
+    setEditMode('edit');
+    setModalMode('knowledge');
+    setModalVisible(true);
+  };
+
+  const handleDeleteKnowledgePoint = (id: string) => {
+    Alert.alert(
+      '删除知识点',
+      '确定删除这道题目吗？',
+      [
+        { text: '取消', style: 'cancel' },
+        { text: '删除', style: 'destructive', onPress: () => deleteKnowledgePoint(id) },
+      ]
+    );
+  };
+
+  const handleSave = (data: { name?: string; question?: string; answer?: string }) => {
+    if (modalMode === 'category' && data.name) {
+      if (editMode === 'add') {
+        addCategory(data.name);
+      } else if (editingCategory) {
+        updateCategory(editingCategory.id, data.name);
+      }
+    } else if (modalMode === 'knowledge' && data.question) {
+      if (editMode === 'add' && selectedCategoryId) {
+        addKnowledgePoint(data.question, data.answer || '', selectedCategoryId);
+      } else if (editingKnowledgePoint) {
+        updateKnowledgePoint(editingKnowledgePoint.id, data.question, data.answer || '');
+      }
+    }
+    setModalVisible(false);
+  };
+
+  const handleCancel = () => {
+    setModalVisible(false);
+  };
+
+  if (!isLoaded) {
+    return (
+      <View style={styles.loadingContainer}>
+        <Text style={styles.loadingText}>加载中...</Text>
+      </View>
+    );
+  }
+
   return (
-    <ParallaxScrollView
-      headerBackgroundColor={{ light: '#D0D0D0', dark: '#353636' }}
-      headerImage={
-        <IconSymbol
-          size={310}
-          color="#808080"
-          name="chevron.left.forwardslash.chevron.right"
-          style={styles.headerImage}
-        />
-      }>
-      <ThemedView style={styles.titleContainer}>
-        <ThemedText
-          type="title"
-          style={{
-            fontFamily: Fonts.rounded,
-          }}>
-          Explore
-        </ThemedText>
-      </ThemedView>
-      <ThemedText>This app includes example code to help you get started.</ThemedText>
-      <Collapsible title="File-based routing">
-        <ThemedText>
-          This app has two screens:{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/index.tsx</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">app/(tabs)/explore.tsx</ThemedText>
-        </ThemedText>
-        <ThemedText>
-          The layout file in <ThemedText type="defaultSemiBold">app/(tabs)/_layout.tsx</ThemedText>{' '}
-          sets up the tab navigator.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/router/introduction">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Android, iOS, and web support">
-        <ThemedText>
-          You can open this project on Android, iOS, and the web. To open the web version, press{' '}
-          <ThemedText type="defaultSemiBold">w</ThemedText> in the terminal running this project.
-        </ThemedText>
-      </Collapsible>
-      <Collapsible title="Images">
-        <ThemedText>
-          For static images, you can use the <ThemedText type="defaultSemiBold">@2x</ThemedText> and{' '}
-          <ThemedText type="defaultSemiBold">@3x</ThemedText> suffixes to provide files for
-          different screen densities
-        </ThemedText>
-        <Image
-          source={require('@/assets/images/react-logo.png')}
-          style={{ width: 100, height: 100, alignSelf: 'center' }}
-        />
-        <ExternalLink href="https://reactnative.dev/docs/images">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Light and dark mode components">
-        <ThemedText>
-          This template has light and dark mode support. The{' '}
-          <ThemedText type="defaultSemiBold">useColorScheme()</ThemedText> hook lets you inspect
-          what the user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-        </ThemedText>
-        <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-          <ThemedText type="link">Learn more</ThemedText>
-        </ExternalLink>
-      </Collapsible>
-      <Collapsible title="Animations">
-        <ThemedText>
-          This template includes an example of an animated component. The{' '}
-          <ThemedText type="defaultSemiBold">components/HelloWave.tsx</ThemedText> component uses
-          the powerful{' '}
-          <ThemedText type="defaultSemiBold" style={{ fontFamily: Fonts.mono }}>
-            react-native-reanimated
-          </ThemedText>{' '}
-          library to create a waving hand animation.
-        </ThemedText>
-        {Platform.select({
-          ios: (
-            <ThemedText>
-              The <ThemedText type="defaultSemiBold">components/ParallaxScrollView.tsx</ThemedText>{' '}
-              component provides a parallax effect for the header image.
-            </ThemedText>
-          ),
-        })}
-      </Collapsible>
-    </ParallaxScrollView>
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>知识目录</Text>
+        <Text style={styles.headerSubtitle}>
+          管理分类和知识点
+        </Text>
+      </View>
+
+      <CategoryList
+        categories={categories}
+        knowledgePoints={knowledgePoints}
+        selectedCategoryId={selectedCategoryId}
+        onSelectCategory={handleSelectCategory}
+        onEditCategory={handleEditCategory}
+        onDeleteCategory={handleDeleteCategory}
+        onAddCategory={handleAddCategory}
+        onAddKnowledgePoint={handleAddKnowledgePoint}
+        onEditKnowledgePoint={handleEditKnowledgePoint}
+        onDeleteKnowledgePoint={handleDeleteKnowledgePoint}
+      />
+
+      <EditModal
+        visible={modalVisible}
+        mode={modalMode}
+        editMode={editMode}
+        category={editingCategory}
+        knowledgePoint={editingKnowledgePoint}
+        onSave={handleSave}
+        onCancel={handleCancel}
+      />
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  headerImage: {
-    color: '#808080',
-    bottom: -90,
-    left: -35,
-    position: 'absolute',
+  container: {
+    flex: 1,
+    backgroundColor: '#f5f5f7',
   },
-  titleContainer: {
-    flexDirection: 'row',
-    gap: 8,
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: '#f5f5f7',
+  },
+  loadingText: {
+    fontSize: 16,
+    color: '#666',
+  },
+  header: {
+    paddingHorizontal: 16,
+    paddingTop: 32,
+    paddingBottom: 8,
+    backgroundColor: '#fff',
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  headerTitle: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#333',
+  },
+  headerSubtitle: {
+    fontSize: 14,
+    color: '#999',
+    marginTop: 4,
   },
 });
